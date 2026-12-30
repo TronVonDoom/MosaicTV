@@ -21,6 +21,7 @@ const CATEGORIES: { value: LogCategory | 'all'; label: string }[] = [
   { value: 'ffmpeg', label: 'FFmpeg' },
   { value: 'playout', label: 'Playout' },
   { value: 'system', label: 'System' },
+  { value: 'device', label: 'Devices' },
 ]
 
 const levelStyle: Record<LogLevel, string> = {
@@ -185,10 +186,11 @@ export default function ActivitySettings() {
       title="Activity"
       description={
         <>
-          How the server is doing, and its log of stream, ffmpeg, playout and system events — what to send with a bug report.{' '}
+          How the server is doing, and its log of stream, ffmpeg, playout and system events, with what the TVs watching it report — what to send with a bug report.{' '}
           <InfoHint>
             Lines raised while serving a viewer are tagged with that stream (e.g. V3 Plex) — click a tag to follow just
-            that one. Copy and Download always take the whole log, debug lines included, whatever the filters show.
+            that one. Lines a TV sends in itself are tagged with that TV's name the same way.
+            Copy and Download always take the whole log, debug lines included, whatever the filters show.
           </InfoHint>
         </>
       }
@@ -254,9 +256,9 @@ export default function ActivitySettings() {
             value={session}
             onChange={(e) => setSession(e.target.value)}
             className="py-1.5"
-            aria-label="Filter by stream"
+            aria-label="Filter by stream or device"
           >
-            <option value="all">All streams</option>
+            <option value="all">All streams and devices</option>
             {(sessions.includes(session) || session === 'all' ? sessions : [session, ...sessions]).map((s) => (
               <option key={s} value={s}>
                 {s}
@@ -309,7 +311,7 @@ export default function ActivitySettings() {
               {e.session && (
                 <button
                   onClick={() => setSession(session === e.session ? 'all' : (e.session as string))}
-                  title={session === e.session ? 'Show all streams' : `Show only ${e.session}`}
+                  title={session === e.session ? 'Show everything' : `Show only ${e.session}`}
                   className="shrink-0 rounded border border-indigo-400/40 bg-indigo-400/10 px-1.5 text-[10px] text-indigo-300 hover:bg-indigo-400/20"
                 >
                   {e.session}

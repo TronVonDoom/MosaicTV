@@ -140,7 +140,8 @@ export type StreamMode = (typeof STREAM_MODES)[number]
 
 export const LOG_LEVELS = ['debug', 'info', 'warn', 'error'] as const
 export type LogLevel = (typeof LOG_LEVELS)[number]
-export const LOG_CATEGORIES = ['stream', 'ffmpeg', 'playout', 'system'] as const
+/** 'device' is what a watching device's app sends in (POST /api/logs/device). */
+export const LOG_CATEGORIES = ['stream', 'ffmpeg', 'playout', 'system', 'device'] as const
 export type LogCategory = (typeof LOG_CATEGORIES)[number]
 
 /** The audio-language setting meaning "no preference: the file's first track". */

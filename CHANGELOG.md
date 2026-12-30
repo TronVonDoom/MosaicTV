@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- **A TV's own log, on the server.** When a TV's picture stalls or its sound
+  wanders, the player's side of the story was on the TV, out of reach without
+  plugging a computer into it, and gone with its next restart. A player can
+  now send its log lines in (`POST /api/logs/device`), and they land in the
+  server's own log beside the stream they were watching: Settings → Activity
+  has a **Devices** source, and each TV's name is in the stream filter. A
+  TV's clock being off is allowed for. Devices' lines have room of their own,
+  so they never push out the server's, and a TV that talks too much is cut off
+  for the hour. With sign-in on, only a device that's let in can send any.
+
 ## 1.2.1 — Every frame (2026-11-02)
 
 - **Channels stream at their profile's frame rate.** Every channel was going

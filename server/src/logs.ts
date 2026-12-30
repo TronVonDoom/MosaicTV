@@ -12,12 +12,28 @@ import type { LogCategory, LogEntry, LogLevel } from './contract/index.js'
 // to. The shapes are the contract's, since the Logs page reads them as-is.
 export type { LogCategory, LogEntry, LogLevel }
 
-const MAX_ENTRIES = 3000 // in-memory ring buffer size
+const MAX_ENTRIES = 3000 // in-memory ring buffer size, for the server's own lines
+// ...and for what devices send in (deviceLogs.ts), counted apart: a TV that
+// won't stop talking pushes out other devices' lines, never the server's.
+const MAX_DEVICE_ENTRIES = 1000
 const MAX_DETAIL = 8000 // clamp a single detail blob
 const MAX_FILE_BYTES = 5 * 1024 * 1024 // rotate the log file at 5 MB
 
 const buffer: LogEntry[] = []
+let deviceEntries = 0 // how many of them are devices'
 let nextId = 1
+
+const fromDevice = (e: LogEntry) => e.category === 'device'
+
+/** Adds an entry to the buffer, letting go of the oldest of its kind when that's full. */
+function remember(entry: LogEntry): void {
+  buffer.push(entry)
+  const device = fromDevice(entry)
+  if (device) deviceEntries++
+  if ((device ? deviceEntries : buffer.length - deviceEntries) <= (device ? MAX_DEVICE_ENTRIES : MAX_ENTRIES)) return
+  buffer.splice(buffer.findIndex((e) => fromDevice(e) === device), 1)
+  if (device) deviceEntries--
+}
 
 function logsDir(): string {
   const d = path.join(dataDir(), 'logs')
@@ -70,19 +86,35 @@ export function log(
   detail?: string,
   session?: string,
 ): void {
+  logAt(new Date(), level, category, message, detail, session)
+}
+
+/**
+ * Record an entry that happened at `at` rather than now: a line a device logged
+ * and sent in later. It's kept in the order it arrived, stamped with its own time.
+ */
+export function logAt(
+  at: Date,
+  level: LogLevel,
+  category: LogCategory,
+  message: string,
+  detail?: string,
+  session?: string,
+): void {
   const entry: LogEntry = {
     id: nextId++,
-    ts: new Date().toISOString(),
+    ts: at.toISOString(),
     level,
     category,
     message,
     detail: detail ? detail.slice(-MAX_DETAIL) : undefined,
     session,
   }
-  buffer.push(entry)
-  if (buffer.length > MAX_ENTRIES) buffer.splice(0, buffer.length - MAX_ENTRIES)
+  remember(entry)
   appendToFile(entry)
   // Mirror warnings/errors to the container log too, so `docker logs` shows them.
+  // A device's own warnings stay out of it: a player warns about the ordinary.
+  if (category === 'device') return
   const who = session ? `[${session}] ` : ''
   if (level === 'error') console.error(`[${category}] ${who}${message}`)
   else if (level === 'warn') console.warn(`[${category}] ${who}${message}`)
@@ -118,6 +150,7 @@ export function getLogs(q: LogQuery = {}): { entries: LogEntry[]; lastId: number
 /** Clear the in-memory buffer and truncate the on-disk log. */
 export function clearLogs(): void {
   buffer.length = 0
+  deviceEntries = 0
   try {
     fs.writeFileSync(logFile(), '')
     fs.rmSync(logFile() + '.1', { force: true })

@@ -153,7 +153,7 @@ export type LogEntry = {
   category: LogCategory
   message: string
   detail?: string
-  /** Which viewer stream this line belongs to, e.g. "V3 Plex". */
+  /** Which viewer stream this line belongs to, e.g. "V3 Plex" — or, for a device's own line, that device. */
   session?: string
 }
 export type LogsResponse = { entries: LogEntry[]; lastId: number; total: number }

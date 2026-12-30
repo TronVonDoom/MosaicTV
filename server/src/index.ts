@@ -39,7 +39,7 @@ import { iptvRouter } from './routes/iptv.js'
 import { activityItems, activityRouter } from './routes/activity.js'
 import { hdhrRouter } from './routes/hdhr.js'
 import { logosRouter } from './routes/logos.js'
-import { logsRouter } from './routes/logs.js'
+import { deviceBatchBody, logsRouter } from './routes/logs.js'
 import { metricsRouter } from './routes/metrics.js'
 import { adminRouter } from './routes/admin.js'
 import { assetsRouter } from './routes/assets.js'
@@ -56,6 +56,7 @@ const app = express()
 const PORT = Number(process.env.PORT ?? 8688)
 const startedAt = Date.now()
 
+app.use('/api/logs/device', deviceBatchBody) // a TV's log lines: read with a limit of their own
 app.use(express.json({ limit: '10mb' })) // logo uploads arrive as base64 data URLs
 
 // Sign-in (see auth.ts): a player's link first — it rewrites the address —
