@@ -1,16 +1,7 @@
 # Changelog
 
-## Unreleased
+## 1.2.2 — Clean changeovers (2026-12-30)
 
-- **A TV's own log, on the server.** When a TV's picture stalls or its sound
-  wanders, the player's side of the story was on the TV, out of reach without
-  plugging a computer into it, and gone with its next restart. A player can
-  now send its log lines in (`POST /api/logs/device`), and they land in the
-  server's own log beside the stream they were watching: Settings → Activity
-  has a **Devices** source, and each TV's name is in the stream filter. A
-  TV's clock being off is allowed for. Devices' lines have room of their own,
-  so they never push out the server's, and a TV that talks too much is cut off
-  for the hour. With sign-in on, only a device that's let in can send any.
 - **No more freeze after a file whose sound runs long.** Some files' sound
   goes on after their picture ends, most by a second or two. The channel
   counted only the picture, so whatever aired next started before the old
@@ -20,6 +11,15 @@
   covers what's left of its slot. One whose sound ran on for most of a minute
   used to hold up the encoder until it was stopped and tried again; that
   goes too.
+- **A TV's own log, on the server.** When a TV's picture stalls or its sound
+  wanders, the player's side of the story was on the TV, out of reach without
+  plugging a computer into it, and gone with its next restart. A player can
+  now send its log lines in (`POST /api/logs/device`), and they land in the
+  server's own log beside the stream they were watching: Settings → Activity
+  has a **Devices** source, and each TV's name is in the stream filter. A
+  TV's clock being off is allowed for. Devices' lines have room of their own,
+  so they never push out the server's, and a TV that talks too much is cut off
+  for the hour. With sign-in on, only a device that's let in can send any.
 
 ## 1.2.1 — Every frame (2026-11-02)
 
