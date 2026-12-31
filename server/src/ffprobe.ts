@@ -235,6 +235,68 @@ export function probeSar(filePath: string): Promise<number> {
   return probe
 }
 
+// How far short of the file's end its picture may stop and still count as
+// reaching it: tracks rarely end on the same frame, and a player rides out a
+// seam this small.
+const PICTURE_SHORT_SEC = 0.15
+const PICTURE_TAIL_SEC = 12
+// The most of a file worth reading to find out.
+const PICTURE_LOOK_SEC = 90
+
+/**
+ * Where a file's picture ends, in seconds, when the file goes on past it —
+ * sound that outlasts the picture, usually by a second or two, sometimes by
+ * most of a minute. Null when the picture reaches the end, or it can't be told.
+ *
+ * Measured from the file's last frames, as many files don't say how long each
+ * track is: the seek lands on the picture's last keyframe, however far back.
+ */
+const pictureEndCache = new Map<string, Promise<number | null>>()
+export function pictureEnd(filePath: string, durationSec: number | null): Promise<number | null> {
+  let key: string
+  try {
+    key = `${filePath}|${fs.statSync(filePath).mtimeMs}`
+  } catch {
+    return Promise.resolve(null)
+  }
+  if (!durationSec || durationSec <= PICTURE_TAIL_SEC) return Promise.resolve(null)
+  const hit = pictureEndCache.get(key)
+  if (hit) return hit
+  const probe = ffprobeText([
+    '-v', 'error',
+    '-select_streams', 'v:0',
+    '-read_intervals', `${(durationSec - PICTURE_TAIL_SEC).toFixed(3)}%+${PICTURE_LOOK_SEC}`,
+    '-show_entries', 'format=start_time,duration:packet=pts_time,duration_time',
+    '-of', 'json',
+    filePath,
+  ]).then((out) => {
+    try {
+      const json = JSON.parse(out) as { packets?: { pts_time?: string; duration_time?: string }[]; format?: { start_time?: string; duration?: string } }
+      const fileSec = Number(json.format?.duration)
+      // Not the file the scan saw: the look at its end was a look somewhere else.
+      if (!(Math.abs(fileSec - durationSec) < 1)) return null
+      let first = Infinity
+      let end = 0
+      for (const p of json.packets ?? []) {
+        const at = Number(p.pts_time)
+        if (at < first) first = at
+        if (at + (Number(p.duration_time) || 0) > end) end = at + (Number(p.duration_time) || 0)
+      }
+      // A file with hardly a keyframe, or no index to seek by: the look began
+      // far back and ran out before the file did, so it never saw the end.
+      if (end - first > PICTURE_LOOK_SEC - 5) return null
+      end -= Number(json.format?.start_time) || 0
+      // Half the file or more with no picture isn't a long tail: it's a cover
+      // image, or a file too broken to say. Air it as it is.
+      return end > fileSec / 2 && end < fileSec - PICTURE_SHORT_SEC ? end : null
+    } catch {
+      return null
+    }
+  })
+  pictureEndCache.set(key, probe)
+  return probe
+}
+
 /** Whether a source has at least one subtitle stream (for subtitle burn-in). */
 const subsCache = new Map<string, Promise<boolean>>()
 export function hasSubtitleStream(filePath: string): Promise<boolean> {

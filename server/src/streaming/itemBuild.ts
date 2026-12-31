@@ -18,7 +18,7 @@ import { cachedRemoteImage } from '../metadata/artworkFiles.js'
 import { programLabel } from '../labels.js'
 import { creditOf } from '../contract/index.js'
 import { log } from '../logs.js'
-import { hasSubtitleStream, imageSize, pickAudioTrack, probeAudioLangs, probeSar } from '../ffprobe.js'
+import { hasSubtitleStream, imageSize, pictureEnd, pickAudioTrack, probeAudioLangs, probeSar } from '../ffprobe.js'
 import { effectiveAudioLanguage, globalAudioLanguage } from '../audio.js'
 import { nvdecIfReady } from './capabilities.js'
 import type { StreamProfile } from './profile.js'
@@ -384,6 +384,14 @@ export async function buildItemArgs(params: BuildItemParams): Promise<BuiltItem>
     label = `${programLabel(mi, { withTitle: true })} (${layout})`
     if (screen) seg = { filePath: mi.path, offsetSec: seek, loop: false, durationSec: segDur, hasAudio: true, logo, wmEpochSec, mediaWidth: profile.width, mediaHeight: profile.height, isFiller: false, fadeInSec, fadeOutSec, screen }
   } else if (fs.existsSync(mi.path)) {
+    // A program is over when its picture is. The playlist counts the picture,
+    // so sound left running past it overlaps the start of whatever airs next,
+    // and a player stops at the seam for that long to let its clock catch up.
+    const pictureSec = await pictureEnd(mi.path, mi.durationSec)
+    if (pictureSec != null && seek >= pictureSec - 0.2) {
+      return { kind: 'black', durSec: Math.min(segDur, 10), why: `${mi.title}'s picture ended ${pictureSec.toFixed(1)}s in, before its sound`, label: mi.title }
+    }
+    const durationSec = pictureSec != null ? Math.min(segDur, pictureSec - seek) : segDur
     // Only anamorphic sources need correcting, and only a constrained watermark
     // cares — skip the probe otherwise.
     const sar = wm.constrainToMedia && wm.mode !== 'none' && logo ? await probeSar(mi.path) : 1
@@ -395,7 +403,7 @@ export async function buildItemArgs(params: BuildItemParams): Promise<BuiltItem>
     const audioLanguage = effectiveAudioLanguage(channel.audioLanguage, await globalAudioLanguage())
     const audioTrack =
       audioLanguage && mi.audioCodec ? pickAudioTrack(await probeAudioLangs(mi.path), audioLanguage) : 0
-    seg = { filePath: mi.path, offsetSec: seek, loop: false, durationSec: segDur, hasAudio: !!mi.audioCodec, logo, wmEpochSec, mediaWidth: dispW, mediaHeight: mi.height ?? FILLER_H, isFiller: false, fadeInSec, fadeOutSec, hwDecode, hasSubtitles, audioTrack }
+    seg = { filePath: mi.path, offsetSec: seek, loop: false, durationSec, hasAudio: !!mi.audioCodec, logo, wmEpochSec, mediaWidth: dispW, mediaHeight: mi.height ?? FILLER_H, isFiller: false, fadeInSec, fadeOutSec, hwDecode, hasSubtitles, audioTrack }
     label = programLabel(mi, { withTitle: true })
   } else {
     log('warn', 'stream', `Channel ${channelNumber}: media file missing, skipping`, mi.path, tag)

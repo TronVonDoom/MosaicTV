@@ -11,6 +11,15 @@
   TV's clock being off is allowed for. Devices' lines have room of their own,
   so they never push out the server's, and a TV that talks too much is cut off
   for the hour. With sign-in on, only a device that's let in can send any.
+- **No more freeze after a file whose sound runs long.** Some files' sound
+  goes on after their picture ends, most by a second or two. The channel
+  counted only the picture, so whatever aired next started before the old
+  sound was over, and a TV stopped at the change until its clock caught up:
+  1.9 seconds for a file 1.9 seconds out, twice if a station ident filled the
+  gap. A program now ends with its picture, sound and all, and the ident
+  covers what's left of its slot. One whose sound ran on for most of a minute
+  used to hold up the encoder until it was stopped and tried again; that
+  goes too.
 
 ## 1.2.1 — Every frame (2026-11-02)
 

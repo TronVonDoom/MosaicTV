@@ -441,7 +441,7 @@ class ChannelSegmenter {
     }
     if (built.kind === 'black') {
       this.attempts.set(item.id, { stopMs, cpu: attempt?.cpu ?? false, hold: built.why })
-      void noteStreamed(item, `held: ${built.why}`)
+      if (segDur > 1) void noteStreamed(item, `held: ${built.why}`)
       return
     }
 
