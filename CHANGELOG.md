@@ -1,6 +1,8 @@
 # Changelog
 
-## 1.2.2 — Clean changeovers (2026-12-30)
+## 1.2.3 — Clean changeovers (2026-12-30)
+
+(1.2.2 was tagged but never published: a test failed on the build machines.)
 
 - **No more freeze after a file whose sound runs long.** Some files' sound
   goes on after their picture ends, most by a second or two. The channel
