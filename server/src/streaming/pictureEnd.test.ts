@@ -17,6 +17,15 @@ const { DEFAULT_PROFILE } = await import('./profile.js')
 const run = promisify(execFile)
 const skip = spawnSync('ffmpeg', ['-version']).status !== 0 && 'no ffmpeg here'
 
+// Before the first test: with no ffmpeg they all skip at once, and the database
+// closes behind the last one.
+const lib = await prisma.library.create({ data: { name: 'TV', kind: 'tv' } })
+const channel = await prisma.channel.create({
+  data: { name: 'Seams', number: 42 },
+  include: { timeBlocks: { include: { collection: true, fillerAssignments: { include: { filler: true } } } }, fillerAssignments: { include: { filler: true } } },
+})
+const profile = { ...DEFAULT_PROFILE, width: 320, height: 180, fps: 30 }
+
 /** A file with this much picture and this much sound. */
 async function make(name: string, pictureSec: number, soundSec: number): Promise<string> {
   const file = path.join(dir, name)
@@ -49,13 +58,6 @@ test('a file that can’t say is left alone', { skip }, async () => {
   await run('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=red:s=64x64:r=1:d=1', '-f', 'lavfi', '-i', 'sine=d=30', '-frames:v', '1', '-c:v', 'libx264', '-c:a', 'aac', song])
   assert.equal(await pictureEnd(song, 30), null, 'one frame is no picture to end on')
 })
-
-const lib = await prisma.library.create({ data: { name: 'TV', kind: 'tv' } })
-const channel = await prisma.channel.create({
-  data: { name: 'Seams', number: 42 },
-  include: { timeBlocks: { include: { collection: true, fillerAssignments: { include: { filler: true } } } }, fillerAssignments: { include: { filler: true } } },
-})
-const profile = { ...DEFAULT_PROFILE, width: 320, height: 180, fps: 30 }
 
 /** The file as a program on the channel, resumed `offset` seconds in with `left` seconds of its slot to go. */
 async function build(file: string, offset: number, left: number) {
